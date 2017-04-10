@@ -1,0 +1,240 @@
+%%%==================================================
+%%% 
+%%%==================================================
+\chapter{センサ}
+\section{センサ回路製作}
+
+ライントレーサは，ライン（白線）を検出することで状況判断を行います．ライ
+ンの検出には赤外線センサを使用します．赤外線センサは赤外線発光部と受光部
+で構成され，製作機は発光部に赤外線LED（TLN101A：巻末付録2参照），受光部
+にS6986（巻末付録3参照）を使用しています．S6986は光変調型なので蛍光灯等
+の外乱光に強いという特性を持っています．ここで，S6986はON（白検出）で0V，
+OFF（黒検出）で5Vを出力します．また，各センサに取り付けた半固定抵抗は，
+センサの感度調整のために使用します．以下にセンサを5ヶ使用する場合の回路
+図(Fig.~\ref{fig:sensor1}）とセンサ回路のパーツ(Table~\ref{tbl:sensorparts}，Fig. \ref{fig:sensor2}），完成図
+（Fig.~\ref{fig:sensor3}）を示します．また，センサやモータドライブICのよ
+うな機能素子を使用する場合は，ハンダ付けする前にブレッドボードを使用して
+素子の動作チェックを事前に行って下さい．
+%%%--------------------------------------------------
+\begin{figure}[h]
+  \begin{center}
+    \includegraphics[width=105mm]{fig71.eps}\\[-1ex]
+    \caption{センサ回路図} \label{fig:sensor1}
+  \end{center}
+\end{figure}
+%
+\newpage
+\begin{table}[t]
+  \caption{センサ回路パーツ表} \label{tbl:sensorparts}
+  \begin{center}
+    \begin{tabular}{|l|l|c|}
+\hline
+パーツ名（センサ回路）       & 型番        & 数量 \\
+\hline
+\vspace{-1mm}コネクタ(10Pin/オス)         &             & 1 \\
+\vspace{-1mm}光変調型フォトIC            & S6986       & 3 \\
+\vspace{-1mm}赤外LED                     & TLN101A     & 3 \\
+\vspace{-1mm}LED                         &             & 3 \\
+抵抗470$\Omega$(5Pinアレー) &             & 3 \\
+半固定抵抗 1kΩ& & 3\\
+\hline
+    \end{tabular}
+  \end{center}
+\end{table}
+%
+\vspace{-2mm}
+\begin{figure}[h]
+  \begin{center}
+    \includegraphics[clip,width=0.43\linewidth]{f7-2sensor2.eps}\\
+    \vspace{-1mm}
+    \caption{センサ回路パーツ}
+    \label{fig:sensor2}
+  \end{center}
+\end{figure}
+\vspace{-3mm}
+\begin{figure}[h]
+  \begin{center}
+    \includegraphics[clip,width=0.8\linewidth]{f7-3sensor3.eps}\\
+    \vspace{-1mm}
+    \caption{センサ回路完成図（表，裏）}
+    \label{fig:sensor3}
+  \end{center}
+\end{figure}
+%%%--------------------------------------------------
+
+受光素子(S6986)は，赤外線LED(TLN101A)が発光した赤外線を受光すると0V出力
+となります．赤外線LEDの光が受光素子へ反射するのは赤外線LEDが向いている地
+面が白色の時であり，黒色の場合には光は反射せず，その結果，受光素子は赤外
+線を受光せず黒検出(5V出力)となります(Fig.7.4参照)．そのため，受光素子な
+らびに赤外線LEDは近い位置に取り付け，それぞれのリード部(足の部分)は，折
+り曲げて角度調整できるように，基盤から余裕を持って取り付けてください．な
+お，リード部は折損しやすいので，無理な折り曲げや，繰り返し折り曲げられな
+いので注意してください．また，これらの機能素子は非常に熱に弱いため，ハン
+ダ付けの手早く済ませるようにしてください．
+
+%%%--------------------------------------------------
+\begin{figure}[h]
+  \begin{center}
+    \includegraphics[width=100mm]{fig74.eps}\\
+    \vspace{-3mm}
+    \caption{センサ角度の調整}
+    \label{fig:sensor4}
+  \end{center}
+\end{figure}
+%%%--------------------------------------------------
+
+%%--------------------------------------------------
+\vspace{-10mm}
+%%%==================================================
+%%% 
+%%%==================================================
+\section{センサテストプログラム}
+
+リスト2にセンサ入力チェックプログラムを示します．これは，I/Oチェックプロ
+グラムに追加して作成したものです．センサの入力によってI/OポートのLEDが点
+灯/消灯します．Fig. \ref{fig:sensor6}にチェック時の様子を示します．
+%%%--------------------------------------------------
+\begin{figure}[h]
+  \begin{center}
+    \includegraphics[clip,width=0.43\linewidth]{f7-6sensor6.eps}\\
+    \vspace{-4mm}
+    \caption{センサテストの様子}
+    \label{fig:sensor6}
+  \end{center}
+  \vspace{-3mm}
+\end{figure}
+%%%--------------------------------------------------
+\begin{quote}
+ \setlength{\baselineskip}{12pt}
+\begin{verbatim}
+ 01: #include <3048.h>
+ 02: 
+ 03: /***=============== モード選択 ===============***/
+ 04: void io_test(void);         /* 0x01 デバッグ1 I/O テスト         */
+ 05: void sensor_test(void);     /* 0x02 デバッグ2 センサテスト       */
+ 06: 
+ 07: /***=============== デバイスドライバ ===============***/
+ 08: void inih8(void);                             /* H8 初期化                */
+ 09: void init_itu(void);                          /* ITU 初期化               */
+ 10: unsigned char dip_in(void);                   /* DIP スイッチ読み込み     */
+ 11: 
+ 12: unsigned char read_sensor_front(void);        /* フロントセンサ読込み     */
+ 13: unsigned char read_sensor_front_center(void); /* フロントセンサ(中) */
+ 14: 
+ 15: unsigned char read_sensor_side(void);         /* サイドセンサ読込み */
+ 16: unsigned char read_sensor_side_right(void);   /* サイドセンサ(右)   */
+ 17: unsigned char read_sensor_side_left(void);    /* サイドセンサ(左)   */
+ 18: 
+ 19: /*==================================================*/
+ 20: /*　　　　　　　　以下プログラム本体　　　　　　　　*/
+ 21: /*==================================================*/
+ 22: /*========== メインルーチン ==========*/
+ 23: void main(void){
+ 24:   unsigned char i;
+ 25:   inih8();
+ 26:   i=dip_in();
+ 27:   switch(i){
+ 28:   case 0x01 : io_test();     /* DIP SW 1 ON I/O テストプログラム   */
+ 29:     break;
+ 30:   case 0x02 : sensor_test(); /* DIP SW 2 ON センサテストプログラム */
+ 31:     break;
+ 32:   default:                   /* それ以外 */
+ 33:     break;
+ 34:   }
+ 35: }
+ 36: 
+ 37: /*==================================================*/
+ 38: /*                    動作モード                    */
+ 39: /*==================================================*/
+ 40: /*** デバッグ１（I/O テスト）DIP SW 1 ON ***/
+ 51: void io_test(void){
+ 52:   while(1){
+ 53:     P4.DR.BYTE=dip_in();
+ 54:   }
+ 55: }
+ 56: 
+ 57: /*** デバッグ２（センサテスト）DIP SW 2 ON ***/
+ 58: void sensor_test(void){
+ 59:   unsigned char l;
+ 60:   while(1){
+ 61:     l=PB.DR.BYTE;
+ 62:     l=~ l;
+ 63:     l=0x07&l;
+ 64:     P4.DR.BYTE=l;
+ 65:   }
+ 66: }
+ 67: 
+ 68: /*==================================================*/
+ 69: /*                デバイスドライバ                  */
+ 70: /*==================================================*/
+ 71: /*** H8 の初期設定 ***/
+ 72: void inih8(void){
+ 73:   P4.DDR=0x0f; /* P4 出力 */
+ 74:   P8.DDR=0x00; /* P8 入力 */
+ 75:   PB.DDR=0x00; /* PB 入力 */
+ 76: }
+ 77: 
+ 78: /*** DIP スイッチ読込み ***/
+ 79: unsigned char dip_in(void){
+ 80:   unsigned char j;
+ 81:   j=P8.DR.BYTE; /* P8 の読み込み  */
+ 82:   j=~ j;        /* 値の反転       */
+ 83:   j=0x0f&j;     /* 下位bit マスク */
+ 84:   return(j);
+ 85: }
+ 86: 
+ 87: /*** フロントセンサ読込み ***/
+ 88: unsigned char read_sensor_front(void){
+ 89:   unsigned char sensor_front;
+ 90: 
+ 91:   sensor_front=PB.DR.BYTE;           /* センサ値取り込み */
+ 92:   sensor_front=0x07&(~sensor_front); /* 0,1,2bit マスク  */
+ 93: 
+ 94:   return(sensor_front);
+ 95: }
+ 96: 
+ 97: /*** フロントセンサ（中央）読込み ***/
+ 98: unsigned char read_sensor_front_center(void){
+ 99:   unsigned char sensor_front_center;
+100: 
+101:   sensor_front_center=PB.DR.BYTE;                /* センサ値取り込み */
+102:    sensor_front_center=0x02&(~sensor_front_center); /* 012bit マスク */
+103: 
+104:   return(sensor_front_center);
+105: }
+106: 
+107: /*** サイドセンサ読込み ***/
+108: unsigned char read_sensor_side(void){
+109:   unsigned char sensor_side;
+110: 
+111:   sensor_side=PB.DR.BYTE;                        /* センサ値取り込み */
+112:   sensor_side=0x18&(~sensor_side);               /* 3,4bit マスク    */
+113: 
+114:   return(sensor_side);
+115: }
+116: 
+117: /*** サイドセンサ（右）読込み ***/
+118: unsigned char read_sensor_side_right(void){
+119:   unsigned char sensor_side_right;
+120: 
+121:   sensor_side_right=PB.DR.BYTE;                  /* センサ値取り込み */
+122:   sensor_side_right=0x08&(~sensor_side_right);   /* 3,4bit マスク    */
+123: 
+124:   return(sensor_side_right);
+125: }
+126: 
+127: /*** サイドセンサ（左）読込み ***/
+128: unsigned char read_sensor_side_left(void){
+129:   unsigned char sensor_side_left;
+130: 
+131:   sensor_side_left=PB.DR.BYTE;                   /* センサ値取り込み */
+132:   sensor_side_left=0x10&(~sensor_side_left);     /* 3bit マスク    */
+133: 
+134:   return(sensor_side_left);
+135: }
+\end{verbatim}
+\end{quote}
+\begin{center}
+リスト2: センサチェックプログラム
+\end{center}
+%%%--------------------------------------------------

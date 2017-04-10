@@ -1,0 +1,452 @@
+%%%==================================================
+%%% 
+%%%==================================================
+\chapter{モータドライバ}
+\section{モータドライブ回路製作}
+
+モータは専用のモータドライブIC（TA7291P：巻末付録4参照）とANDゲートIC
+（TC74HC08AP：巻末付録5参照）を使用して制御します．モータドライブICとは，
+2.2節で詳述しているHブリッジのみを内蔵したICで2入力（5ピンor6ピン）への
+入力の有無により，モータの停止・正転・逆転・ブレーキをコントロールできま
+す．また，ANDゲートICとは，2入力の双方から入力があった場合にのみ出力を行
+うもので，使用するTC74HC08APには，1つのICに4つのAND回路が内蔵されていま
+す．本回路では，このANDゲートICがH8から出力された回転方向の意思を伝達す
+る役割を担います．モータドライブ回路図をFig.8.1に，使用パーツ表を
+Table8.1に，使用パーツと完成図をFig.8.2にそれぞれ示します．図中の10μF
+（電解コンデンサ）ならびに0.01μF（セラミックコンデンサ）はノイズ対策と
+して用いています．特に10μFの電解コンデンサには極性がありますので，取り
+付けの際には注意してください．回路図にはありませんが，ANDゲートICは電源
+（Vcc：+5V）ならびにGNDへの接続が必要ですので，巻末付録5を参照して接続し
+てください．なお，ANDゲートICの基盤への取り付けには，14ピン用ICソケット
+を用いますので，絶対に直接基盤へハンダ付けしないでください．また，モータ
+用電源スイッチは電池ボックスに付属されているスイッチを用いますが，もしマ
+シンの構造上，電池ボックスのスイッチが取り扱いにくい場合は，Fig.8.1の中
+でモータ用電源4.8Vを入り切りできる箇所にトグルスイッチを設けることが必要
+になります．なお，センサ回路の場合と同様にモータドライブICは熱に弱いので，
+ハンダ付けの際は手早く行うようにしてください．
+
+%%%--------------------------------------------------
+\begin{figure}[h]
+  \begin{center}
+    \includegraphics[width=140mm, height=90mm]{fig81.eps}\\[-1ex]
+    \caption{モータドライブ回路図 }
+    \label{fig:motor1}
+   \vspace*{-2ex}
+  \end{center}
+\end{figure}
+%%%--------------------------------------------------
+
+%%%--------------------------------------------------
+\begin{table}[h]
+ \caption{モータドライブ回路(TD62M4700F)パーツ表}\label{tbl:motorparts}
+ \begin{center}
+  \begin{tabular}{|l|l|c|}
+   \hline
+   パーツ名（モータドライブ回路）    & 型番  & 数量 \\ \hline
+   コネクタ(10Pin/オス) &            & 1 \\
+   コネクタ(2Pin/オス)  &            & 3 \\
+   ICソケット(14Pin)    &            & 1 \\
+   モータドライバIC     & TA2791P    & 2 \\
+   ANDゲートIC          & TC74HC08AP & 1 \\
+   電解コンデンサ(10$\mu F$)             &   & 1 \\
+   積層セラミックコンデンサ(0.01$\mu F$) &   & 2 \\ \hline
+  \end{tabular}
+\vspace*{-4ex}
+ \end{center}
+\end{table}
+%%%--------------------------------------------------
+%%%--------------------------------------------------
+\begin{figure}[h]
+  \begin{center}
+    \includegraphics[width=80mm]{fig82l.eps}\hspace*{1em}
+    \includegraphics[width=80mm]{fig82r.eps}\\
+    \caption{モータドライブ回路}
+    \label{fig:motor5}
+  \end{center}
+\end{figure}
+%%%--------------------------------------------------
+%%%--------------------------------------------------
+\begin{table}[h]
+  \caption{D1，D2信号とモータ回転方向の対応}
+  \vspace{-3mm}
+  \label{tbl:motorpattern}
+  \begin{center}
+    \begin{tabular}{|c|c|c|c|c||c|c|}\hline
+     Right D2 & Right D1 & Left D2 & Left D1 & 16進数 & 左モータ & 右モータ\\ \hline
+     L & L & L & L & 0x00 & 停止     & 停止\\[-0.5ex]
+     L & L & L & H & 0x01 & 正転     & 停止\\[-0.5ex]
+     L & L & H & L & 0x02 & 逆転     & 停止\\[-0.5ex]
+     L & L & H & H & 0x03 & ブレーキ & 停止\\[-0.5ex]
+     L & H & L & L & 0x04 & 停止     & 正転\\[-0.5ex]
+     L & H & L & H & 0x05 & 正転     & 正転\\[-0.5ex]
+     L & H & H & L & 0x06 & 逆転     & 正転\\[-0.5ex]
+     L & H & H & H & 0x07 & ブレーキ & 正転\\[-0.5ex]
+     H & L & L & L & 0x08 & 停止     & 逆転\\[-0.5ex]
+     H & L & L & H & 0x09 & 正転     & 逆転\\[-0.5ex]
+     H & L & H & L & 0x0a & 逆転     & 逆転\\[-0.5ex]
+     H & L & H & H & 0x0b & ブレーキ & 逆転\\[-0.5ex]
+     H & H & L & L & 0x0c & 停止     & ブレーキ\\[-0.5ex]
+     H & H & L & H & 0x0d & 正転     & ブレーキ\\[-0.5ex]
+     H & H & H & L & 0x0e & 逆転     & ブレーキ\\[-0.5ex]
+     H & H & H & H & 0x0f & ブレーキ & ブレーキ\\ \hline
+    \end{tabular}
+  \end{center}
+ \vspace*{-4ex}
+\end{table}
+%%%--------------------------------------------------
+
+%%%==================================================
+%%% 
+%%%==================================================
+\section{回転方向の制御信号}
+
+Fig. \ref{fig:motor1}において左右モータの正転・逆転はコネクタの$1\sim4$
+番（左右D1，D2）ピンで制御されます．D1，D2信号とモータ回転方向の対応を
+Table. \ref{tbl:motorpattern}に示します．このように出力信号と動作を16進
+数で対応付けしておくと，プログラム作成の時に便利です．
+
+%%%==================================================
+%%% 
+%%%==================================================
+\section{PWM制御信号}
+
+モータの回転数制御を行うPWM信号は，H8に内蔵されたITU(Integrated Timer
+Unit)を使用することで出力できます．このPWM信号を出力できるH8のピンは
+TIOCAという名前があり，Table \ref{tbl:pwmport}のように特定のピンに決まっ
+ています．この表からもわかるように，H8/3048Fでは最大で5つのPWM信号を同時
+に出力できます．ここでは，TIOCA0とTIOCA1の2チャンネルをそれぞれ左用，右
+用に使用するように回路を構成してあります（第6章I/Oポート参照）．
+
+ここで，回路から少し離れて，PWM信号を設定するプログラムについて解説しま
+す．ここではTIOCA0の使用例を示しますが，TIOCA1$\sim$4でも同様です．
+
+%%%--------------------------------------------------
+\noindent
+\rule{155mm}{0.05mm}
+\begin{itemize}
+ \vspace{-3mm}\item []/$\ast$----- 　ITU0の初期設定　----- $\ast$/
+ \vspace{-6mm}\item []\hspace{6mm}ITU0.TCR.BYTE=0x23;\hspace{20mm}/$\ast$Timer Internal Clock 1/8でカウント$\ast$/
+ \vspace{-6mm}\item []\hspace{6mm}ITU0.GRA=20000;\hspace{30mm}/$\ast$PWM波長幅$\ast$/
+ \vspace{-6mm}\item []\hspace{6mm}ITU0.GRB=0;\hspace{37.5mm}/$\ast$ONにする幅$\ast$/
+ \vspace{-6mm}\item []\hspace{6mm}ITU.TMDR.BIT.PWM0=1;\hspace{15mm}/$\ast$PWMモードON$\ast$/
+ \vspace{-6mm}\item []\hspace{6mm}ITU.TSTR.BIT.STR0=1;\hspace{19mm}/$\ast$カウントスタート$\ast$/
+\vspace{-6mm}
+\end{itemize}
+\rule{155mm}{0.05mm}
+%%%--------------------------------------------------
+%
+1行目でカウントの速さを設定しています．値は基本的に0x23を使用して下さい．
+これは8分の1という設定で，H8の動作周波数が16MHzですのでここでのクロック
+数は2MHzということになります．2，3行目はPWMのデューティ比の設定で，ONの
+幅：1周期の幅=GRB：GRAとなります．つまりここでは，クロック数が2MHzで1周
+期が20000カウントですので，生成されるPWM信号の周波数は100Hzとなります．
+あとは必要な時にGRBの値を変化させることで，Fig. \ref{fig:pwmsignal}のよ
+うにデューティ比を自由に設定できます．最初はモータを動かす必要がないので
+GRB=0としてあります．4，5行目はモード設定（PWMモード）とスタート信号です．
+1,4,5行目は最初に設定したら変更しませんので，理解できない場合はおまじな
+いとでも思っておいて下さい．
+%%%--------------------------------------------------
+\begin{table}[t]
+ \caption{TIOCA一覧}
+ \vspace{-3mm}
+ \label{tbl:pwmport}
+ \begin{center}
+  \begin{tabular}{|l|l|l|} \hline
+   TIOCA No. & ポート名 & ピン番号 \\ \hline
+   TIOCA0 & Port A - 2 & CN1-10 \\[-0.5ex]
+   TIOCA1 & Port A - 4 & CN1-12 \\[-0.5ex]
+   TIOCA2 & Port A - 6 & CN1-14 \\[-0.5ex]
+   TIOCA3 & Port B - 0 & CN1-16 \\[-0.5ex]
+   TIOCA4 & Port B - 2 & CN1-18 \\ \hline
+  \end{tabular}
+ \end{center}
+\vspace*{-4ex}
+\end{table}
+\begin{figure}[h]
+ \begin{center}
+  \includegraphics[width=100mm]{f8-8pwm.eps}
+ \end{center}
+\end{figure}
+%
+%%%==================================================
+%%% 
+%%%==================================================
+\section{モータテストプログラム（速度・回転方向）}
+
+車体の挙動から，H8から出力されている信号が正しいかどうかを判断するモータ
+テストプログラムをリスト3に示します．このプログラムでは車体は
+\begin{center}
+ 直進（中速）→ 直進（高速）→ 右旋回（時計回り）→ 左旋回（反時計回り）
+\end{center}
+の動作を繰り返します．またここで，直進動作時に車体がまっすぐ進むように，
+左右車輪の回転速度を調整しておくと，後の作業がスムースになります．
+%%%--------------------------------------------------
+\begin{quote}
+ \setlength{\baselineskip}{12pt}
+ \begin{verbatim}
+ 01: #include <3048.h>
+ 02: 
+ 03: /***=============== 定数定義 ===============***/
+ 04: #define PWM_COUNT  20000     /* GRA*/
+ 05: #define TIME_ROT   500       /* ライン移行時回転時間 */
+ 06: #define TIME_TEST  2000      /* テスト用時間 */
+ 07: 
+ 08: #define SPD_HIGH_R 14800     /* 正転　速 （右）*/
+ 09: #define SPD_MID_R  7000      /* 正転　普 （右）*/
+ 10: #define SPD_LOW_R  4500      /* 正転　遅 （右）*/
+ 11: 
+ 12: #define SPD_HIGH_L 14000     /* 正転　速 （左）*/
+ 13: #define SPD_MID_L  7000      /* 正転　普 （左）*/
+ 14: #define SPD_LOW_L  4000      /* 正転　遅 （左）*/
+ 15: 
+ 16: /***=============== モード選択 ===============***/
+ 17: void io_test(void);         /* 0x01 デバッグ1 I/O テスト         */
+ 18: void sensor_test(void);     /* 0x02 デバッグ2 センサテスト       */
+ 19: void pwm_test(void);        /* 0x04 デバッグ3 速度・正逆転テスト */
+ 20: 
+ 21: /***=============== デバイスドライバ ===============***/
+ 22: void inih8(void);                             /* H8 初期化                */
+ 23: void init_itu(void);                          /* ITU 初期化               */
+ 24: unsigned char dip_in(void);                   /* DIP スイッチ読み込み     */
+ 25: 
+ 26: unsigned char read_sensor_front(void);        /* フロントセンサ読込み     */
+ 27: unsigned char read_sensor_front_center(void); /* フロントセンサ(中) */
+ 28: unsigned char read_sensor_side(void);         /* サイドセンサ       */
+ 29: unsigned char read_sensor_side_right(void);   /* サイドセンサ(右)   */
+ 30: unsigned char read_sensor_side_left(void);    /* サイドセンサ(左)   */
+ 31: 
+ 32: void wait1(int t);                            /* 短時間ウェイト           */
+ 33: void wait10(int t);                           /* 長時間ウェイト           */
+ 34: void left_pwm(int speed);                     /* 左モータ速度             */
+ 35: void right_pwm(int speed);                    /* 右モータ速度             */
+ 36: 
+ 37: /***=============== マシン動作 ===============***/
+ 38: void stop(void);             /* 停止     */
+ 39: void straight_middle(void);  /* 中速直進 */
+ 40: void straight_high(void);    /* 高速直進 */
+ 51: void turn_right(void);       /* 右折     */
+ 52: void turn_right_rapid(void); /* 右旋回   */
+ 53: void turn_left(void);        /* 左折     */
+ 54: void turn_left_rapid(void);  /* 左旋回   */
+ 55: 
+ 56: /*==================================================*/
+ 57: /*                以下プログラム本体                */
+ 58: /*==================================================*/
+ 59: /*========== メインルーチン ==========*/
+ 60: void main(void){
+ 61:   unsigned char i;
+ 62:   inih8();
+ 63:   init_itu();
+ 64:   i=dip_in();
+ 65:   switch(i){
+ 66:   case 0x01 : io_test();     /* DIP SW 1 ON I/O テストプログラム   */
+ 67:     break;
+ 68:   case 0x02 : sensor_test(); /* DIP SW 2 ON センサテストプログラム */
+ 69:     break;
+ 70:   case 0x04 : pwm_test();    /* DIP SW 3 ON PWMテストプログラム    */
+ 71:     break;
+ 72:   default:                   /* それ以外 */
+ 73:     break;
+ 74:   }
+ 75: }
+ 76: 
+ 77: /*==================================================*/
+ 78: /*                    動作モード                    */
+ 79: /*==================================================*/
+ 80: /*** デバッグ１（I/O テスト）DIP SW 1 ON ***/
+ 81: void io_test(void){
+ 82:   while(1){
+ 83:     P4.DR.BYTE=dip_in();
+ 84:   }
+ 85: }
+ 86: 
+ 87: /*** デバッグ２（センサテスト）DIP SW 2 ON ***/
+ 88: void sensor_test(void){
+ 89:   unsigned char l;
+ 90:   while(1){
+ 91:     l=PB.DR.BYTE;
+ 92:     l=~ l;
+ 93:     l=0x07&l;
+ 94:     P4.DR.BYTE=l;
+ 95:   }
+ 96: }
+ 97: 
+ 98: /*** デバッグ３（速度・正逆転 テスト）DIP SW 3 ON ***/
+ 99: void pwm_test(void){
+100:   while(1){
+101: 
+102:     straight_middle();  /* 中速直進 */
+103:     wait10(TIME_TEST);
+104:     
+105:     straight_high();    /* 高速直進 */
+106:     wait10(TIME_TEST);
+107:     
+108:     turn_left_rapid();  /* 左旋回 */
+109:     wait10(TIME_TEST);
+110:     
+111:     turn_right_rapid(); /* 右旋回 */
+112:     wait10(TIME_TEST);
+113:   }
+114: }
+115: 
+116: /*==================================================*/
+117: /*                デバイスドライバ                  */
+118: /*==================================================*/
+119: /*** H8 の初期設定 ***/
+120: void inih8(void){
+121:   P4.DDR=0x0f; /* P4 出力 */
+122:   P8.DDR=0x00; /* P8 入力 */
+123:   PB.DDR=0x00; /* PB 入力 */
+124: }
+125: 
+126: /*** ITU の初期設定 ***/
+127: void init_itu(void){
+128:   /* ITU0 左モータ用 */
+129:   ITU0.TCR.BYTE=0x23;  /* Timer Internal Clock 1/8 でカウント*/
+130:   ITU0.GRA=PWM_COUNT;  /* PWM波長幅        */
+131:   ITU0.GRB=0;          /* ON にする幅      */
+132:   ITU.TMDR.BIT.PWM0=1; /* PWMモードON      */
+133:   ITU.TSTR.BIT.STR0=1; /* カウントスタート */
+134:   
+135:   /* ITU1 右モータ用 */
+136:  ITU1.TCR.BYTE=0x23;  /* Timer Internal Clock 1/8 でカウント*/
+137:  ITU1.GRA=PWM_COUNT;  /* PWM波長幅       */
+138:  ITU1.GRB=0;          /* ON にする幅     */
+139:  ITU.TMDR.BIT.PWM1=1; /* PWMモードON     */
+140:  ITU.TSTR.BIT.STR1=1; /* カウントスタート*/
+141: }
+142: 
+143: /*** DIP スイッチ読込み ***/
+144: unsigned char dip_in(void){
+145:   unsigned char j;
+146:   j=P8.DR.BYTE; /* P8 の読み込み  */
+147:   j=~ j;        /* 値の反転       */
+148:   j=0x0f&j;     /* 下位bit マスク */
+149:   return(j);
+150: }
+151: 
+152: /*** フロントセンサ読込み ***/
+153: unsigned char read_sensor_front(void){
+154:   unsigned char sensor_front;
+155: 
+156:   sensor_front=PB.DR.BYTE;           /* センサ値取り込み */
+157:   sensor_front=0x07&(~sensor_front); /* 0,1,2bit マスク  */
+158: 
+159:   return(sensor_front);
+160: }
+161: 
+162: /*** フロントセンサ（中央）読込み ***/
+163: unsigned char read_sensor_front_center(void){
+164:   unsigned char sensor_front_center;
+165: 
+166:   sensor_front_center=PB.DR.BYTE;                  /* センサ値取り込み */
+167:   sensor_front_center=0x02&(~sensor_front_center); /* 012bit マスク  */
+168: 
+169:   return(sensor_front_center);
+170: }
+171: 
+172: /*** サイドセンサ読込み ***/
+173: unsigned char read_sensor_side(void){
+174:   unsigned char sensor_side;
+175: 
+176:   sensor_side=PB.DR.BYTE;          /* センサ値取り込み */
+177:   sensor_side=0x18&(~sensor_side); /* 3,4bit マスク    */
+178: 
+179:   return(sensor_side);
+180: }
+181: 
+182: /*** サイドセンサ（右）読込み ***/
+183: unsigned char read_sensor_side_right(void){
+184:   unsigned char sensor_side_right;
+185: 
+186:   sensor_side_right=PB.DR.BYTE;                /* センサ値取り込み */
+187:   sensor_side_right=0x08&(~sensor_side_right); /* 3,4bit マスク    */
+188: 
+189:   return(sensor_side_right);
+190: }
+191: 
+192: /*** サイドセンサ（左）読込み ***/
+193: unsigned char read_sensor_side_left(void){
+194:   unsigned char sensor_side_left;
+195: 
+196:   sensor_side_left=PB.DR.BYTE;                   /* センサ値取り込み */
+197:   sensor_side_left=0x10&(~sensor_side_left);     /* 3bit マスク    */
+198: 
+199:   return(sensor_side_left);
+200: }
+201: 
+202: /*** 短時間ウェイト ***/
+203: void wait1(int t){
+204:   int m;
+205:   for(m=0;m<t ;m++){}
+206: }
+207: 
+208: /*** 長時間ウェイト ***/
+209: void wait10(int t){
+200:   int n;
+211:   for( n=0 ; n<t ; n++){wait1(1000);}
+212: }
+213: 
+214: /*** モータ速度設定（左右）***/
+215: void left_pwm(int speed){
+216:   ITU0.GRB=speed; /* 左速度設定 */
+217: }
+218: 
+219: void right_pwm(int speed){
+220:   ITU1.GRB=speed; /* 右速度設定*/
+221: }
+222: 
+223: /*==================================================*/
+224: /*                    マシン動作                    */
+225: /*==================================================*/
+226: /*** 停止 ***/
+227: void stop(void){
+228: 	P4.DR.BYTE=0x00;
+229: }
+230: 
+231: /*** 直進(中速) ***/
+232: void straight_middle(void){
+233:   P4.DR.BYTE=0x05;
+234:   left_pwm(SPD_MID_L);
+235:   right_pwm(SPD_MID_R);
+236: }
+237: /*** 直進(高速) ***/
+238: void straight_high(void){
+239:   P4.DR.BYTE=0x05;
+240:   left_pwm(SPD_HIGH_L);
+241:   right_pwm(SPD_HIGH_R);
+242: }
+243: 
+244: /*** 右折 ***/
+245: void turn_right(void){
+246:   P4.DR.BYTE=0x05;
+247:   left_pwm(SPD_HIGH_L);
+248:   right_pwm(SPD_MID_R);
+249: }
+250: 
+251: /*** 右旋回 ***/
+252: void turn_right_rapid(void){
+253:   P4.DR.BYTE=0x09;
+254:   left_pwm(SPD_MID_L);
+255:   right_pwm(SPD_MID_R);
+256: }
+257: 
+258: /*** 左折 ***/
+259: void turn_left(void){
+260:   P4.DR.BYTE=0x05;
+261:   left_pwm(SPD_MID_L);
+262:   right_pwm(SPD_HIGH_R);
+263: }
+264: 
+265: /*** 左旋回 ***/
+266: void turn_left_rapid(void){
+267:   P4.DR.BYTE=0x06;
+268:   left_pwm(SPD_MID_L);
+269:   right_pwm(SPD_MID_R);
+270: }
+ \end{verbatim}
+\end{quote}
+\begin{center}
+リスト3: モータテストプログラム
+\end{center}
+%%%--------------------------------------------------

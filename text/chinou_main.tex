@@ -1,0 +1,72 @@
+\documentclass[fleqn,a4paper,11pt]{jreport}  %b4j
+\usepackage[dvipdfmx]{graphicx,color}
+\setlength{\topmargin}{-15mm}%  25mm-5mmトップマージン 
+\setlength{\headheight}{10mm}
+\setlength{\headsep}{5mm}
+\setlength{\footskip}{15mm}
+%\setlength{\footheight}{5mm}
+\setlength{\oddsidemargin}{2mm}%10
+\setlength{\textwidth}{155mm}%  印刷幅 
+\setlength{\textheight}{237mm}% 印刷長さ
+\setlength{\mathindent}{10mm}%    数式の左からのズレ
+\pagestyle{plain}
+%
+\makeatletter
+\def\@chapapp{第}
+\def\@chappos{章}
+\def\@makechapterhead#1{ \vspace*{50pt} { \parindent 0pt \raggedright 
+\ifnum \c@secnumdepth > \m@ne \huge\bf\@chapapp{} \thechapter \@chappos{} 
+        \hskip 20pt #1\par \nobreak \vskip 30pt } }
+%上記のように記して，jreport.clsの中の{第}と{章}を書き換える．そうすることにより目次と同じ出力が得られる
+%
+\makeatother
+\makeatletter
+\def\@cite#1#2{$^{\hbox{\scriptsize{#1\if@tempswa , #2\fi})}}$}
+\makeatother
+%
+\title{
+  {\gt{\Large 機械工学科　４年}\\
+  \vspace{15mm}
+  \huge
+  知能機械演習　実習テキスト\\
+}}
+\author{
+  \vspace{110mm}\\
+  福井工業高等専門学校\\
+  機械工学科
+}
+\date{}
+%
+\renewcommand{\figurename}{Fig.}%  figureをFigとする．
+\renewcommand{\tablename}{Table}
+\renewcommand{\bibname}{参考文献}
+\newcommand{\V}[1]{\mbox{\boldmath$#1$}}
+
+%\nofiles%目次が書き換えられてしまうのを止める
+
+\begin{document}
+\pagenumbering{roman}
+\maketitle
+  \setlength{\baselineskip}{8mm}
+  \input{0-chinou.tex}    % 
+  \newpage
+  \setlength{\baselineskip}{6mm}
+  \tableofcontents
+  \pagebreak
+  \thispagestyle{empty}
+  　%
+  \setlength{\baselineskip}{8mm}
+                          % 基礎知識編
+    %\input{1-chinou.tex}  % 車体の機構
+    %\input{2-chinou.tex}  % ライントレースロボットの構成
+    %\input{3-chinou.tex}  % ライントレーサ設計書
+                          % 製作実践編
+   %\input{4-chinou.tex}  % 製作概要
+    %\input{5-chinou.tex}  % H8/3048F
+    \input{6-chinou.tex}  % I/Oポート
+    %\input{7-chinou.tex}  % センサ
+    %\input{8-chinou.tex}  % モータドライバ
+    %\input{9-chinou.tex}  % 組み立て
+    %\input{10-chinou.tex} % 参考書籍
+    %\input{11-chinou.tex} % 付録
+\end{document}

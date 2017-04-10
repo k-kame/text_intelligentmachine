@@ -1,0 +1,458 @@
+%%%==================================================
+%%% 
+%%%==================================================
+\chapter{組み立て}
+\section{車体の製作}
+
+最後にライントレーサの車体を製作します．今回，車体は
+Fig. \ref{fig:machine1}のように製作しました．また，車体の後輪には
+Fig. \ref{fig:machine1}の右側にあるようなボールキャスターを使用すると便
+利です．
+
+%%%==================================================
+%%% 
+%%%==================================================
+\section{全体の組み立て}
+
+車体の製作が終了したら，全体の組み立てに取り掛かります．組み上がったライ
+ントレーサ完成図をFig. \ref{fig:machine2}に示します．
+%%%--------------------------------------------------
+\begin{figure}[h]
+  \begin{center}
+    \includegraphics[clip,width=0.45\linewidth]{f9-1machine1.eps}\\
+    \vspace{-3mm}
+    \caption{車体構成パーツ}
+    \label{fig:machine1}
+  \end{center}
+  \vspace{-5mm}
+  \begin{center}
+    \includegraphics[clip,width=0.76\linewidth]{f9-2machine2.eps}\\
+    \vspace{-3mm}
+    \caption{ライントレーサ完成図}
+    \label{fig:machine2}
+  \end{center}
+\end{figure}
+%%%--------------------------------------------------
+
+%%%==================================================
+%%% 
+%%%==================================================
+\section{ライントレースプログラム}
+
+車体は完成したので，あとはライントレースのプログラムを書き込めばライント
+レーサは完成です．リスト4にライントレースのプログラムを，図
+\ref{fig:flow_trace_01}と\ref{fig:flow_trace_02}にフローチャートを示しま
+す．センサ入力と走行判断の対応をTable \ref{tbl:linetrace}に示します．こ
+れより先は各自で研究して最速を目指して下さい．Fig. \ref{fig:tracer}に製
+作したライントレーサの走行の様子を示します．
+%%%--------------------------------------------------
+\begin{table}[h]
+  \caption{センサ入力と走行判断の対応}
+  \label{tbl:linetrace}
+  \vspace{-3mm}
+  \center{×：センサ反応なし（黒検出：センサ入力5V）}\\
+  \vspace{-3mm}
+  \center{○：センサ反応あり（白検出：センサ入力0V）}\\
+  \vspace{-3mm}
+  \center{モータ速度：速（正転PWM15000），　普（正転PWM8000），　遅（正転PWM2000）}\\
+  \vspace{-3mm}
+  \center{逆（逆転PWM2000），　止（PWM0）}\\
+  \vspace{-3mm}
+  \begin{center}
+    \begin{tabular}{|c|c|c|c||c|c|}
+\hline
+\vspace{-1mm} 左センサ & 中央センサ & 右センサ & センサ入力値 & 走行判断 & D1,D2出力値\\
+\hline \hline
+\vspace{-1mm} × & × & × & 0x07 & 停止       & 左：止　右：止　0x00\\
+\vspace{-1mm} × & × & ○ & 0x06 & 急速右旋回 & 左：普　右：逆　0x09\\
+\vspace{-1mm} × & ○ & × & 0x05 & 直進       & 左：速　右：速　0x05\\
+\vspace{-1mm} × & ○ & ○ & 0x04 & 右旋回     & 左：普　右：遅　0x05\\
+\vspace{-1mm} ○ & × & × & 0x03 & 急速左旋回 & 左：逆　右：普　0x06\\
+\vspace{-1mm} ○ & × & ○ & 0x02 & 直進       & 左：速　右：速　0x05\\
+\vspace{-1mm} ○ & ○ & × & 0x01 & 左旋回     & 左：遅　右：普　0x05\\
+              ○ & ○ & ○ & 0x00 & 直進       & 左：遅　右：遅　0x05\\
+\hline
+    \end{tabular}
+  \end{center}
+\end{table}
+%
+\begin{figure}[h]
+  \begin{center}
+    \includegraphics[clip,width=\linewidth]{f9-3tracer.eps}\\
+    \caption{ライントレーサ走行の様子}
+    \label{fig:tracer}
+  \end{center}
+\end{figure}
+%%%--------------------------------------------------
+
+%%%--------------------------------------------------
+\newpage
+\begin{quote}
+ \setlength{\baselineskip}{12pt}
+\begin{verbatim}
+ 01: #include <3048.h>
+ 02: 
+ 03: /***=============== 定数定義 ===============***/
+ 04: #define PWM_COUNT  20000     /* GRA*/
+ 05: #define TIME_ROT   500       /* ライン移行時回転時間 */
+ 06: #define TIME_TEST  2000      /* テスト用時間 */
+ 07: 
+ 08: #define SPD_HIGH_R 14800     /* 正転　速 （右）*/
+ 09: #define SPD_MID_R  7000      /* 正転　普 （右）*/
+ 10: #define SPD_LOW_R  4500      /* 正転　遅 （右）*/
+ 11: 
+ 12: #define SPD_HIGH_L 14000     /* 正転　速 （左）*/
+ 13: #define SPD_MID_L  7000      /* 正転　普 （左）*/
+ 14: #define SPD_LOW_L  4000      /* 正転　遅 （左）*/
+ 15: 
+ 16: /***=============== モード選択 ===============***/
+ 17: void io_test(void);         /* 0x01 デバッグ1 I/O テスト         */
+ 18: void sensor_test(void);     /* 0x02 デバッグ2 センサテスト       */
+ 19: void pwm_test(void);        /* 0x04 デバッグ3 速度・正逆転テスト */
+ 20: void mode_amida(void);      /* 0x00 アミダモード                 */
+ 21: 
+ 22: /***=============== デバイスドライバ ===============***/
+ 23: void inih8(void);                             /* H8 初期化                */
+ 24: void init_itu(void);                          /* ITU 初期化               */
+ 25: unsigned char dip_in(void);                   /* DIP スイッチ読み込み     */
+ 26: 
+ 27: unsigned char read_sensor_front(void);        /* フロントセンサ読込み */
+ 28: unsigned char read_sensor_front_center(void); /* フロントセンサ(中)   */
+ 29: unsigned char read_sensor_side(void);         /* サイドセンサ読込み   */
+ 30: unsigned char read_sensor_side_right(void);   /* サイドセンサ(右)     */
+ 31: unsigned char read_sensor_side_left(void);    /* サイドセンサ(左)     */
+ 32: 
+ 33: void wait1(int t);                            /* 短時間ウェイト           */
+ 34: void wait10(int t);                           /* 長時間ウェイト           */
+ 35: void left_pwm(int speed);                     /* 左モータ速度             */
+ 36: void right_pwm(int speed);                    /* 右モータ速度             */
+ 37: 
+ 38: /***=============== マシン動作 ===============***/
+ 39: void stop(void);             /* 停止     */
+ 40: void straight_middle(void);  /* 中速直進 */
+ 51: void straight_high(void);    /* 高速直進 */
+ 52: void turn_right(void);       /* 右折     */
+ 53: void turn_right_rapid(void); /* 右旋回   */
+ 54: void turn_left(void);        /* 左折     */
+ 55: void turn_left_rapid(void);  /* 左旋回   */
+ 56: 
+ 57: void line_trace(void);       /* ライントレース    */
+ 58: void move_right(void);       /* 右ライン移行      */
+ 59: void move_left(void);        /* 左ライン移行      */
+ 60: 
+ 61: /*==================================================*/
+ 62: /*                以下プログラム本体                */
+ 63: /*==================================================*/
+ 64: /*========== メインルーチン ==========*/
+ 65: void main(void){
+ 66:   unsigned char i;
+ 67:   inih8();
+ 68:   init_itu();
+ 69:   i=dip_in();
+ 70:   switch(i){
+ 71:   case 0x00 : mode_amida();  /* DIP SW All OFF 阿弥陀モード        */
+ 72:     break;
+ 73:   case 0x01 : io_test();     /* DIP SW 1 ON I/O テストプログラム   */
+ 74:     break;
+ 75:   case 0x02 : sensor_test(); /* DIP SW 2 ON センサテストプログラム */
+ 76:     break;
+ 77:   case 0x04 : pwm_test();    /* DIP SW 3 ON PWMテストプログラム    */
+ 78:     break;
+ 79:   default:                   /* それ以外 */
+ 80:     break;
+ 81:   }
+ 82: }
+ 83: 
+ 84: /*==================================================*/
+ 85: /*                    動作モード                    */
+ 86: /*==================================================*/
+ 87: /*** デバッグ１（I/O テスト）DIP SW 1 ON ***/
+ 88: void io_test(void){
+ 89:   while(1){
+ 90:     P4.DR.BYTE=dip_in();
+ 91:   }
+ 92: }
+ 93: 
+ 94: /*** デバッグ２（センサテスト）DIP SW 2 ON ***/
+ 95: void sensor_test(void){
+ 96:   unsigned char l;
+ 97:   while(1){
+ 98:     l=PB.DR.BYTE;
+ 99:     l=~ l;
+100:     l=0x07&l;
+101:     P4.DR.BYTE=l;
+102:   }
+103: }
+104: 
+105: /*** デバッグ３（速度・正逆転 テスト）DIP SW 3 ON ***/
+106: void pwm_test(void){
+107:   while(1){
+108: 
+109:     straight_middle();  /* 中速直進 */
+110:     wait10(TIME_TEST);
+111:     
+112:     straight_high();    /* 高速直進 */
+113:     wait10(TIME_TEST);
+114:     
+115:     turn_left_rapid();  /* 左旋回 */
+116:     wait10(TIME_TEST);
+117:     
+118:     turn_right_rapid(); /* 右旋回 */
+119:     wait10(TIME_TEST);
+120:   }
+121: }
+122: 
+123: /*** アミダモード DIP SW ALL CLEAR ***/
+124: void mode_amida(void){
+125:   unsigned char sensor_side;
+126:   while(1){
+127:     line_trace();
+128:     sensor_side = read_sensor_side();
+129:     switch(sensor_side){
+130:       case 0x08:    /* 右ライン移行モード */
+131:         straight_middle(); wait10(100);
+132:         move_right();
+133:         break;
+134:       case 0x10:    /* 左ライン移行モード */
+135:         straight_middle(); wait10(100);
+136:         move_left();
+137:         break;
+138:       default:
+139:         break;
+140:     }
+141:   }
+142: }
+143: 
+144: /*==================================================*/
+145: /*                デバイスドライバ                  */
+146: /*==================================================*/
+147: /*** H8 の初期設定 ***/
+148: void inih8(void){
+149:   P4.DDR=0x0f; /* P4 出力 */
+150:   P8.DDR=0x00; /* P8 入力 */
+151:   PB.DDR=0x00; /* PB 入力 */
+152: }
+153: 
+154: /*** ITU の初期設定 ***/
+155: void init_itu(void){
+156:   /* ITU0 左モータ用 */
+157:   ITU0.TCR.BYTE=0x23;  /* Timer Internal Clock 1/8 でカウント*/
+158:   ITU0.GRA=PWM_COUNT;  /* PWM波長幅        */
+159:   ITU0.GRB=0;          /* ON にする幅      */
+160:   ITU.TMDR.BIT.PWM0=1; /* PWMモードON      */
+161:   ITU.TSTR.BIT.STR0=1; /* カウントスタート */
+162:   
+163:   /* ITU1 右モータ用 */
+164:   ITU1.TCR.BYTE=0x23;  /* Timer Internal Clock 1/8 でカウント*/
+165:   ITU1.GRA=PWM_COUNT;  /* PWM波長幅       */
+166:   ITU1.GRB=0;          /* ON にする幅     */
+167:   ITU.TMDR.BIT.PWM1=1; /* PWMモードON     */
+168:   ITU.TSTR.BIT.STR1=1; /* カウントスタート*/
+169: }
+170: 
+171: /*** DIP スイッチ読込み ***/
+172: unsigned char dip_in(void){
+173:   unsigned char j;
+174:   j=P8.DR.BYTE; /* P8 の読み込み  */
+175:   j=~ j;        /* 値の反転       */
+176:   j=0x0f&j;     /* 下位bit マスク */
+177:   return(j);
+178: }
+179: 
+180: /*** フロントセンサ読込み ***/
+181: unsigned char read_sensor_front(void){
+182:   unsigned char sensor_front;
+183: 
+184:   sensor_front=PB.DR.BYTE;           /* センサ値取り込み */
+185:   sensor_front=0x07&(~sensor_front); /* 0,1,2bit マスク  */
+186: 
+187:   return(sensor_front);
+188: }
+189: 
+190: /*** フロントセンサ（中央）読込み ***/
+191: unsigned char read_sensor_front_center(void){
+192:   unsigned char sensor_front_center;
+193: 
+194:   sensor_front_center=PB.DR.BYTE;           /* センサ値取り込み */
+195:   sensor_front_center=0x02&(~sensor_front_center); /* 0,1,2bit マスク  */
+196: 
+197:   return(sensor_front_center);
+198: }
+199: 
+200: /*** サイドセンサ読込み ***/
+201: unsigned char read_sensor_side(void){
+202:   unsigned char sensor_side;
+203: 
+204:   sensor_side=PB.DR.BYTE;            /* センサ値取り込み */
+205:   sensor_side=0x18&(~sensor_side);   /* 3,4bit マスク    */
+206: 
+207:   return(sensor_side);
+208: }
+209: 
+200: /*** サイドセンサ（右）読込み ***/
+211: unsigned char read_sensor_side_right(void){
+212:   unsigned char sensor_side_right;
+213: 
+214:   sensor_side_right=PB.DR.BYTE;                /* センサ値取り込み */
+215:   sensor_side_right=0x08&(~sensor_side_right); /* 3,4bit マスク    */
+216: 
+217:   return(sensor_side_right);
+218: }
+219: 
+220: /*** サイドセンサ（左）読込み ***/
+221: unsigned char read_sensor_side_left(void){
+222:   unsigned char sensor_side_left;
+223: 
+224:   sensor_side_left=PB.DR.BYTE;               /* センサ値取り込み */
+225:   sensor_side_left=0x10&(~sensor_side_left); /* 3bit マスク    */
+226: 
+227:   return(sensor_side_left);
+228: }
+229: 
+230: /*** 短時間ウェイト ***/
+231: void wait1(int t){
+232:   int m;
+233:   for(m=0;m<t ;m++){}
+234: }
+235: 
+236: /*** 長時間ウェイト ***/
+237: void wait10(int t){
+238:   int n;
+239:   for( n=0 ; n<t ; n++){wait1(1000);}
+240: }
+241: 
+242: /*** モータ速度設定（左右）***/
+243: void left_pwm(int speed){
+244:   ITU0.GRB=speed; /* 左速度設定 */
+245: }
+246: 
+247: void right_pwm(int speed){
+248:   ITU1.GRB=speed; /* 右速度設定*/
+249: }
+250: 
+251: /*==================================================*/
+252: /*                    マシン動作                    */
+253: /*==================================================*/
+254: /*** 停止 ***/
+255: void stop(void){
+256: 	P4.DR.BYTE=0x00;
+257: }
+258: 
+259: /*** 直進(中速) ***/
+260: void straight_middle(void){
+261:   P4.DR.BYTE=0x05;
+262:   left_pwm(SPD_MID_L);
+263:   right_pwm(SPD_MID_R);
+264: }
+265: 
+266: /*** 直進(高速) ***/
+267: void straight_high(void){
+268:   P4.DR.BYTE=0x05;
+269:   left_pwm(SPD_HIGH_L);
+270:   right_pwm(SPD_HIGH_R);
+271: }
+272: 
+273: /*** 右折 ***/
+274: void turn_right(void){
+275:   P4.DR.BYTE=0x05;
+276:   left_pwm(SPD_HIGH_L);
+277:   right_pwm(SPD_MID_R);
+278: }
+279: 
+280: /*** 右旋回 ***/
+281: void turn_right_rapid(void){
+282:   P4.DR.BYTE=0x09;
+283:   left_pwm(SPD_MID_L);
+284:   right_pwm(SPD_MID_R);
+285: }
+286: 
+287: /*** 左折 ***/
+288: void turn_left(void){
+289:   P4.DR.BYTE=0x05;
+290:   left_pwm(SPD_MID_L);
+291:   right_pwm(SPD_HIGH_R);
+292: }
+293: 
+294: /*** 左旋回 ***/
+295: void turn_left_rapid(void){
+296:   P4.DR.BYTE=0x06;
+297:   left_pwm(SPD_MID_L);
+298:   right_pwm(SPD_MID_R);
+299: }
+300: 
+301: /*** ライントレース ***/
+302: void line_trace(void){
+303:   unsigned char sensor_front;
+304:   sensor_front=read_sensor_front();
+305:   switch(sensor_front){
+306:     case 0x00: case 0x02: case 0x07:
+307:       straight_high();
+308:       break;
+309:     case 0x04: case 0x06:
+310:       turn_left();
+311:       break;
+312:     case 0x01: case 0x03:
+313:       turn_right();
+314:       break;
+315:     default:
+316:       break;
+317:   }
+318: }
+319: 
+320: /*** 右ライン移行モード ***/
+321: void move_right(void){
+322:   unsigned char sensor_front_center;
+323:   /* フロントセンサがラインをはずれるまで右旋回 */
+324:   turn_right_rapid(); wait10(TIME_ROT);
+325:   /* フロントセンサ(中)が反応するまで右旋回 */
+326:   while(read_sensor_front_center()!=0x02){ turn_right_rapid();}
+327:   straight_middle(); wait10(300);
+328:   /* サイドセンサ（右）が反応するまでライントレース */
+329:   while(read_sensor_side_right()!=0x08){ line_trace();}
+330:   /* フロントセンサ(中)が反応するまで左旋回 */
+331:   while(read_sensor_front_center()!=0x02){ turn_left_rapid();}
+332:   straight_high(); wait10(300);
+333:   /* 復帰 */
+334: }
+335: 
+336: /*** 左ライン移行モード ***/
+337: void  move_left(void){
+338:   /* フロントセンサがラインをはずれるまで左旋回(急) */
+339:   turn_left_rapid(); wait10(TIME_ROT);
+340:   /* フロントセンサ(中)が反応するまで左旋回(急)   */
+341:   while(read_sensor_front_center()!=0x02){ turn_left_rapid();}
+342:   straight_middle(); wait10(300);
+343:   /* サイドセンサ（左）が反応するまでライントレース */
+344:   while(read_sensor_side_left()!=0x10){ line_trace();}
+345:   /* フロントセンサ(中)が反応するまで右旋回 */
+346:   while(read_sensor_front_center()!=0x02){ turn_right_rapid();}
+347:   straight_high(); wait10(300);
+348:   /* 復帰 */
+349: }
+\end{verbatim}
+\end{quote}
+\begin{center}
+リスト4: ライントレースプログラム
+\end{center}
+%%%--------------------------------------------------
+\begin{figure}[h]
+ \begin{center}
+  \includegraphics[width=95mm]{flow_main.eps}\hspace*{2em}
+  \includegraphics[width=70mm]{flow_amida.eps}\\[4ex]
+  \includegraphics[width=100mm]{flow_trace.eps}\\[-2ex]
+  \caption{main(右上), mode\_amida(左上), linetrace(下)のフローチャート}
+  \label{fig:flow_trace_01}
+ \end{center}
+\end{figure}
+%%%--------------------------------------------------
+
+%%%--------------------------------------------------
+\begin{figure}[t]
+ \begin{center}
+  \includegraphics[width=170mm]{flow_moveright.eps}\\[-2ex]
+  \caption{move\_right()のフローチャート}
+  \label{fig:flow_trace_02}
+ \end{center}
+\end{figure}
+%%%--------------------------------------------------
+
